@@ -1,0 +1,131 @@
+// Lunara — women's health & beauty companion.
+// Switch provider to "postgresql" for production; everything else stays the same.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  name                String?
+  passwordHash        String?
+  image               String?
+  lastPeriodStart     DateTime?
+  cycleLength         Int       @default(28)
+  periodDuration      Int       @default(5)
+  onboardingCompleted Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  profile    UserProfile?
+  accounts   Account[]
+  sessions   Session[]
+  skinEntries SkinEntry[]
+  dailyLogs  DailyLog[]
+  checklists DailyChecklist[]
+}
+
+model UserProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skinType      String?
+  skinConcerns  String   @default("[]") // JSON array of strings
+  diet          String?
+  exerciseLevel String?
+  stressLevel   String?
+  goals         String   @default("[]") // JSON array of strings
+  updatedAt     DateTime @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PhaseTip {
+  id            String   @id @default(cuid())
+  phase         String   // menstrual | follicular | ovulation | luteal
+  category      String   // skincare | nutrition | fitness | mindfulness
+  title         String
+  body          String
+  emoji         String   @default("✨")
+  targetProfile String   @default("{}") // JSON: optional filters (skinType, goals, etc.)
+  createdAt     DateTime @default(now())
+}
+
+model SkinEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  photoUrl  String?  // base64 data URL
+  notes     String   @default("")
+  tags      String   @default("[]") // JSON array
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model DailyLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  mood      Int      @default(3) // 1-5
+  symptoms  String   @default("[]") // JSON array
+  cravings  String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model DailyChecklist {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  items     String   @default("[]") // JSON array of {id, label, done, custom}
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}

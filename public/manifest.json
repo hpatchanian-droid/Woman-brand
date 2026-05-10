@@ -1,0 +1,14 @@
+{
+  "name": "Lunara",
+  "short_name": "Lunara",
+  "description": "Your cycle, your glow. Phase-synced beauty, nutrition, and self-care.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fef6fb",
+  "theme_color": "#ec4899",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
